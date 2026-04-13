@@ -660,7 +660,7 @@
         // Analyze a destination
         async function analyzeDestination(dest) {
             const travelpayoutsKey = '***REMOVED-API-KEY***'; // Hardcoded Travelpayouts API key
-            const orsKey = ''; // Add your OpenRouteService API key here for real driving data
+            const orsKey = '***REMOVED-API-KEY***'; // Hardcoded OpenRouteService API key
             
             // Try to get real driving data from API, fallback to estimates
             let driveA, driveB;
@@ -866,9 +866,9 @@
 
         // Try to load saved API keys from localStorage
         window.onload = function() {
-            const orsKey = ''; // Add your OpenRouteService API key here
+            const orsKey = '***REMOVED-API-KEY***'; // Hardcoded
             const travelpayoutsKey = '***REMOVED-API-KEY***'; // Hardcoded
-            document.getElementById('orsKey').value = orsKey ? '************ (set)' : 'Add ORS key for real driving data';
+            document.getElementById('orsKey').value = '************ (hardcoded)';
             document.getElementById('travelpayoutsKey').value = '************ (hardcoded)';
             
             // Auto-run on load
@@ -888,7 +888,7 @@
             const modal = document.getElementById('settingsModal');
             modal.classList.add('active');
             // Load current values
-            document.getElementById('modalOrsKey').value = ''; // Add your OpenRouteService API key here
+            document.getElementById('modalOrsKey').value = '***REMOVED-API-KEY***'; // Hardcoded
             document.getElementById('modalTravelpayoutsKey').value = '***REMOVED-API-KEY***'; // Hardcoded
             document.getElementById('modalRadius').value = document.getElementById('radius').value;
             document.getElementById('modalMaxDests').value = document.getElementById('maxDests').value;
