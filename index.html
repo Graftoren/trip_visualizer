@@ -574,7 +574,8 @@
         // These are best-effort fallbacks - they can be slow or rate-limited.
         const PUBLIC_PROXIES = [
             (target) => `https://api.allorigins.win/raw?url=${encodeURIComponent(target)}`,
-            (target) => `https://api.codetabs.com/v1/proxy?quest=${encodeURIComponent(target)}`
+            (target) => `https://api.codetabs.com/v1/proxy?quest=${encodeURIComponent(target)}`,
+            (target) => `https://cors.eu.org/${target}`
         ];
 
         // Get flight data: real Travelpayouts price via a CORS proxy
