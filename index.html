@@ -806,9 +806,9 @@
         function toggleSettings() {
             const modal = document.getElementById('settingsModal');
             modal.classList.add('active');
-            // Load current values
-            document.getElementById('modalOrsKey').value = '***REMOVED-API-KEY***='; // Hardcoded
-            document.getElementById('modalTravelpayoutsKey').value = '***REMOVED-API-KEY***'; // Hardcoded
+            // Load saved API keys (never hardcode keys in this file)
+            document.getElementById('modalOrsKey').value = localStorage.getItem('ors_api_key') || '';
+            document.getElementById('modalTravelpayoutsKey').value = localStorage.getItem('travelpayouts_api_key') || '';
             document.getElementById('modalRadius').value = document.getElementById('radius').value;
             document.getElementById('modalMaxDests').value = document.getElementById('maxDests').value;
         }
