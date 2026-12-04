@@ -497,7 +497,7 @@
 
         // Cache for API results
         const drivingCache = {};
-        let lastOrsStatus = 'idle';    // 'idle' | 'live' | 'error'
+        let orsHadSuccess = false, orsHadError = false, orsHadNoRoute = false;
         let lastFlightStatus = 'idle'; // 'idle' | 'live' | 'no-data' | 'error'
         
         // Get saved settings (API keys live in localStorage, never hardcoded)
@@ -510,6 +510,7 @@
         async function getDrivingData(fromLat, fromLon, toLat, toLon) {
             const dist = calculateDistance(fromLat, fromLon, toLat, toLon);
             const apiKey = getOrsKey();
+            let noRoute = false;
 
             if (apiKey) {
                 const cacheKey = `drive-${fromLat},${fromLon}-${toLat},${toLon}`;
@@ -518,13 +519,20 @@
                 // api.heigit.org is the current ORS endpoint (api.openrouteservice.org was deprecated in 2026)
                 const url = `https://api.heigit.org/openrouteservice/v2/directions/driving-car?api_key=${apiKey}&start=${fromLon},${fromLat}&end=${toLon},${toLat}`;
 
-                // Free tier rate-limits bursts, so retry 429s with backoff
+                // Free tier rate-limits bursts, so retry 429s with backoff.
+                // 404 means "no driving route exists" (ferries, remote areas) - fail fast.
                 for (let attempt = 0; attempt < 4; attempt++) {
                     try {
                         const response = await fetch(url, { headers: { 'Accept': 'application/geo+json' } });
                         if (response.status === 429) {
                             await new Promise(r => setTimeout(r, 1500 * (attempt + 1)));
                             continue;
+                        }
+                        if (response.status === 404) {
+                            console.warn('ORS: no driving route to destination, using estimate');
+                            orsHadNoRoute = true;
+                            noRoute = true;
+                            break;
                         }
                         if (!response.ok) throw new Error(`ORS error: ${response.status}`);
 
@@ -536,12 +544,12 @@
                             source: 'api'
                         };
                         drivingCache[cacheKey] = result;
-                        lastOrsStatus = 'live';
+                        orsHadSuccess = true;
                         return result;
                     } catch (error) {
                         if (attempt === 3) {
                             console.warn('OpenRouteService failed, using estimate:', error);
-                            lastOrsStatus = 'error';
+                            orsHadError = true;
                         }
                         await new Promise(r => setTimeout(r, 800 * (attempt + 1)));
                     }
@@ -552,7 +560,8 @@
             return {
                 distance: Math.round(dist),
                 time: est.totalMinutes,
-                source: 'estimated'
+                source: 'estimated',
+                noRoute: noRoute
             };
         }
 
@@ -819,7 +828,9 @@
                                 <div style="font-size: 10px; color: #666; margin-top: 5px; text-align: center;">
                                     ${dest.driving.personA.source === 'api' && dest.driving.personB.source === 'api'
                                         ? '✅ Live OpenRouteService routing'
-                                        : '⚠️ Distance-based estimates (add ORS key in Settings for live data)'}
+                                        : (dest.driving.personA.noRoute && dest.driving.personB.noRoute)
+                                            ? '⛴️ No road route (ferry/remote) - estimate shown'
+                                            : '⚠️ Distance-based estimates (add ORS key in Settings for live data)'}
                                 </div>
                             </div>
                             
@@ -870,7 +881,9 @@
             button.textContent = '🔄 Analyzing...';
             
             document.getElementById('results').innerHTML = '<div class="loading">Calculating distances, times, and costs for all destinations...</div>';
-            
+            orsHadSuccess = orsHadError = orsHadNoRoute = false;
+            lastFlightStatus = 'idle';
+
             try {
                 // Analyze all destinations
                 const results = [];
@@ -886,12 +899,15 @@
                 // Update API status badges based on what actually happened
                 const orsBadge = document.getElementById('orsStatus');
                 const flyBadge = document.getElementById('flightStatus');
-                if (lastOrsStatus === 'live') {
-                    orsBadge.textContent = '🚗 Driving: Live (ORS)';
+                if (orsHadSuccess) {
+                    orsBadge.textContent = '🚗 Driving: Live (ORS)' + (orsHadNoRoute ? ' · some ferry-only' : '');
                     orsBadge.className = 'status-badge status-ok';
-                } else if (lastOrsStatus === 'error') {
+                } else if (orsHadError) {
                     orsBadge.textContent = '🚗 Driving: ORS failed → estimates';
                     orsBadge.className = 'status-badge status-error';
+                } else if (orsHadNoRoute) {
+                    orsBadge.textContent = '🚗 Driving: no road routes → estimates';
+                    orsBadge.className = 'status-badge status-loading';
                 } else {
                     orsBadge.textContent = '🚗 Driving: estimates (no key)';
                     orsBadge.className = 'status-badge status-loading';
