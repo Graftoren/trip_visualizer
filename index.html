@@ -500,8 +500,12 @@
         let lastOrsStatus = 'idle';    // 'idle' | 'live' | 'error'
         let lastFlightStatus = 'idle'; // 'idle' | 'live' | 'no-data' | 'error'
         
-        // Get saved settings (API keys live in localStorage, never hardcoded)
-        function getOrsKey() { return localStorage.getItem('ors_api_key') || ''; }
+        // Owner's OpenRouteService key - used when no key is saved in Settings.
+        // NOTE: this file is public on GitHub, so this key is publicly visible.
+        const HARDCODED_ORS_KEY = 'eyJvcmciOiI1YjNjZTM1OTc4NTExMTAwMDFjZjYyNDgiLCJpZCI6IjkzZmVhZmUwZGUzZTQzYmVhMzJlYTkzYWE3YzJiMDQ5IiwiaCI6Im11cm11cjY0In0=';
+
+        // Get saved settings (a Settings key overrides the hardcoded ORS key)
+        function getOrsKey() { return localStorage.getItem('ors_api_key') || HARDCODED_ORS_KEY; }
         function getTravelpayoutsKey() { return localStorage.getItem('travelpayouts_api_key') || ''; }
         function getFlightProxyUrl() { return (localStorage.getItem('flight_proxy_url') || '').replace(/\/+$/, ''); }
 
