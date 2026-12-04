@@ -74,11 +74,18 @@ const ORIGIN_B = { name: "Your Location B", lat: 00.0000, lon: -00.0000 };
 The app uses two live data sources (everything falls back to estimates if they're not configured):
 
 - **OpenRouteService** — real driving routes/times. Calls `api.heigit.org` directly (the old `api.openrouteservice.org` URL was deprecated in 2026). Just paste your ORS key in ⚙️ Settings — existing keys still work.
-- **Travelpayouts** — real flight prices. Travelpayouts blocks browser requests, so calls go through a CORS proxy. The app automatically tries free public proxies (allorigins, codetabs); for reliability you can deploy your own worker from `worker.js` (Cloudflare, Val Town, etc.) and paste its URL into ⚙️ Settings → Flight Proxy URL. If every proxy fails, flights fall back to estimates.
+- **Travelpayouts** — real flight prices. Travelpayouts blocks browser requests, so calls go through a CORS proxy. The app tries your own proxy URL first (set in ⚙️ Settings → Flight Proxy URL), then free public proxies (allorigins, codetabs — best-effort, often down), then falls back to estimates. For reliable live prices, deploy `val-town.ts` (Val Town, free, sign in with GitHub) or `worker.js` (Cloudflare Workers) and paste the URL into Settings.
 
-### Optional: your own flight proxy
+### Setting up your own flight proxy (recommended, ~5 min)
 
-`worker.js` is a ~50-line proxy that only forwards `api.travelpayouts.com` requests. Deploy it anywhere that runs JavaScript workers (Cloudflare Workers, Val Town, Deno Deploy — all have free tiers) and paste the URL into Settings. This is more reliable than the public proxies and keeps your Travelpayouts token off shared infrastructure.
+`val-town.ts` is a ~50-line proxy that only forwards `api.travelpayouts.com` requests. It works on Val Town or any Deno/JS worker host:
+
+1. Go to https://www.val.town → sign in with GitHub
+2. **New** → **Val** → name it (e.g. `trip-proxy`) → paste `val-town.ts` → save
+3. Copy the `https://*.val.run` URL it gives you
+4. Trip Visualizer → ⚙️ Settings → **Flight Proxy URL** → paste → Save
+
+`worker.js` is the same proxy in Cloudflare Workers format if you prefer that host. Either way, the proxy URL isn't secret, so it can safely live in your Settings.
 
 ## 🗺️ Future Enhancements
 
