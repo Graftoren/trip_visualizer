@@ -515,27 +515,36 @@
                 const cacheKey = `drive-${fromLat},${fromLon}-${toLat},${toLon}`;
                 if (drivingCache[cacheKey]) return drivingCache[cacheKey];
 
-                try {
-                    // api.heigit.org is the current ORS endpoint (api.openrouteservice.org was deprecated in 2026)
-                    const response = await fetch(
-                        `https://api.heigit.org/openrouteservice/v2/directions/driving-car?api_key=${apiKey}&start=${fromLon},${fromLat}&end=${toLon},${toLat}`,
-                        { headers: { 'Accept': 'application/geo+json' } }
-                    );
-                    if (!response.ok) throw new Error(`ORS error: ${response.status}`);
+                // api.heigit.org is the current ORS endpoint (api.openrouteservice.org was deprecated in 2026)
+                const url = `https://api.heigit.org/openrouteservice/v2/directions/driving-car?api_key=${apiKey}&start=${fromLon},${fromLat}&end=${toLon},${toLat}`;
 
-                    const data = await response.json();
-                    const summary = data.features[0].properties.summary;
-                    const result = {
-                        distance: Math.round(summary.distance / 1000 * 0.621371), // km -> miles
-                        time: Math.round(summary.duration / 60),                  // seconds -> minutes
-                        source: 'api'
-                    };
-                    drivingCache[cacheKey] = result;
-                    lastOrsStatus = 'live';
-                    return result;
-                } catch (error) {
-                    console.warn('OpenRouteService failed, using estimate:', error);
-                    lastOrsStatus = 'error';
+                // Free tier rate-limits bursts, so retry 429s with backoff
+                for (let attempt = 0; attempt < 4; attempt++) {
+                    try {
+                        const response = await fetch(url, { headers: { 'Accept': 'application/geo+json' } });
+                        if (response.status === 429) {
+                            await new Promise(r => setTimeout(r, 1500 * (attempt + 1)));
+                            continue;
+                        }
+                        if (!response.ok) throw new Error(`ORS error: ${response.status}`);
+
+                        const data = await response.json();
+                        const summary = data.features[0].properties.summary;
+                        const result = {
+                            distance: Math.round(summary.distance / 1000 * 0.621371), // km -> miles
+                            time: Math.round(summary.duration / 60),                  // seconds -> minutes
+                            source: 'api'
+                        };
+                        drivingCache[cacheKey] = result;
+                        lastOrsStatus = 'live';
+                        return result;
+                    } catch (error) {
+                        if (attempt === 3) {
+                            console.warn('OpenRouteService failed, using estimate:', error);
+                            lastOrsStatus = 'error';
+                        }
+                        await new Promise(r => setTimeout(r, 800 * (attempt + 1)));
+                    }
                 }
             }
 
@@ -868,6 +877,8 @@
                 for (const dest of DESTINATIONS) {
                     const analysis = await analyzeDestination(dest);
                     results.push(analysis);
+                    // Pace requests - ORS free tier rate-limits bursts
+                    await new Promise(r => setTimeout(r, 300));
                 }
                 
                 renderResults(results);
