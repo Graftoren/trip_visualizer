@@ -501,9 +501,9 @@
         let lastFlightStatus = 'idle'; // 'idle' | 'live' | 'no-data' | 'error'
         
         // Get saved settings (API keys live in localStorage, never hardcoded)
-        function getOrsKey() { return localStorage.getItem('ors_api_key') || ''; }
-        function getTravelpayoutsKey() { return localStorage.getItem('travelpayouts_api_key') || ''; }
-        function getFlightProxyUrl() { return (localStorage.getItem('flight_proxy_url') || '').replace(/\/+$/, ''); }
+        function getOrsKey() { return (localStorage.getItem('ors_api_key') || '').trim(); }
+        function getTravelpayoutsKey() { return (localStorage.getItem('travelpayouts_api_key') || '').trim(); }
+        function getFlightProxyUrl() { return (localStorage.getItem('flight_proxy_url') || '').trim().replace(/\/+$/, ''); }
 
         // Get driving data: real OpenRouteService route if a key is saved,
         // otherwise fall back to a distance-based estimate
