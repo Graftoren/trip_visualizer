@@ -354,7 +354,8 @@
             <button onclick="updateData()" class="update-btn">🔄 Update / Search Destinations</button>
             <div class="api-status">
                 <span>API Status:</span>
-                <span id="orsStatus" class="status-badge status-loading">OpenRouteService: Ready</span>
+                <span id="orsStatus" class="status-badge status-loading">Driving: …</span>
+                <span id="flightStatus" class="status-badge status-loading">Flights: …</span>
             </div>
         </div>
 
@@ -373,6 +374,10 @@
             </div>
             <div class="modal-row">
                 <input type="text" id="modalTravelpayoutsKey" placeholder="Travelpayouts API Key">
+            </div>
+            <div class="modal-row">
+                <label>Flight Proxy URL (optional - your own worker; public proxies are used automatically):</label>
+                <input type="text" id="modalProxyUrl" placeholder="Leave blank to use free public proxies">
             </div>
             <div class="modal-row">
                 <label>Search Radius (miles):</label>
@@ -492,23 +497,117 @@
 
         // Cache for API results
         const drivingCache = {};
+        let lastOrsStatus = 'idle';    // 'idle' | 'live' | 'error'
+        let lastFlightStatus = 'idle'; // 'idle' | 'live' | 'no-data' | 'error'
         
-        // Get driving data estimate (CORS blocks API calls from browser, using reliable estimates)
-        function getDrivingData(fromLat, fromLon, toLat, toLon) {
+        // Get saved settings (API keys live in localStorage, never hardcoded)
+        function getOrsKey() { return localStorage.getItem('ors_api_key') || ''; }
+        function getTravelpayoutsKey() { return localStorage.getItem('travelpayouts_api_key') || ''; }
+        function getFlightProxyUrl() { return (localStorage.getItem('flight_proxy_url') || '').replace(/\/+$/, ''); }
+
+        // Get driving data: real OpenRouteService route if a key is saved,
+        // otherwise fall back to a distance-based estimate
+        async function getDrivingData(fromLat, fromLon, toLat, toLon) {
             const dist = calculateDistance(fromLat, fromLon, toLat, toLon);
+            const apiKey = getOrsKey();
+
+            if (apiKey) {
+                const cacheKey = `drive-${fromLat},${fromLon}-${toLat},${toLon}`;
+                if (drivingCache[cacheKey]) return drivingCache[cacheKey];
+
+                try {
+                    // api.heigit.org is the current ORS endpoint (api.openrouteservice.org was deprecated in 2026)
+                    const response = await fetch(
+                        `https://api.heigit.org/openrouteservice/v2/directions/driving-car?api_key=${apiKey}&start=${fromLon},${fromLat}&end=${toLon},${toLat}`,
+                        { headers: { 'Accept': 'application/json' } }
+                    );
+                    if (!response.ok) throw new Error(`ORS error: ${response.status}`);
+
+                    const data = await response.json();
+                    const summary = data.features[0].properties.summary;
+                    const result = {
+                        distance: Math.round(summary.distance / 1000 * 0.621371), // km -> miles
+                        time: Math.round(summary.duration / 60),                  // seconds -> minutes
+                        source: 'api'
+                    };
+                    drivingCache[cacheKey] = result;
+                    lastOrsStatus = 'live';
+                    return result;
+                } catch (error) {
+                    console.warn('OpenRouteService failed, using estimate:', error);
+                    lastOrsStatus = 'error';
+                }
+            }
+
             const est = estimateDrivingTime(dist);
-            return { 
-                distance: Math.round(dist), 
-                time: est.totalMinutes, 
-                source: 'estimated' 
+            return {
+                distance: Math.round(dist),
+                time: est.totalMinutes,
+                source: 'estimated'
             };
         }
 
-        // Get flight data estimate (Travelpayouts API blocked by CORS, using reliable estimates)
-        function getFlightData(originAirport, destAirport) {
+        // Rough flight-time estimate in minutes (airborne ~480 mph + 2h airport buffer)
+        function estimateFlightMinutes(distanceMiles) {
+            return Math.round(distanceMiles / 8) + 120;
+        }
+
+        // Free public CORS proxies, tried in order after the user's own worker (if set).
+        // These are best-effort fallbacks - they can be slow or rate-limited.
+        const PUBLIC_PROXIES = [
+            (target) => `https://api.allorigins.win/raw?url=${encodeURIComponent(target)}`,
+            (target) => `https://api.codetabs.com/v1/proxy?quest=${encodeURIComponent(target)}`
+        ];
+
+        // Get flight data: real Travelpayouts price via a CORS proxy
+        // (Travelpayouts blocks browsers directly). Tries the user's worker URL
+        // first, then free public proxies, then falls back to an estimate.
+        async function getFlightData(originAirport, destAirport) {
             const dist = calculateDistance(originAirport.lat, originAirport.lon, destAirport.lat, destAirport.lon);
-            const flight = estimateFlight(originAirport, destAirport, dist);
-            return flight;
+            if (dist < 150) return null; // Too short for practical flight
+
+            const apiKey = getTravelpayoutsKey();
+            const customProxy = getFlightProxyUrl();
+
+            if (apiKey) {
+                const cacheKey = `fly-${originAirport.code}-${destAirport.code}`;
+                if (drivingCache[cacheKey]) return drivingCache[cacheKey];
+
+                const target = `https://api.travelpayouts.com/v2/prices/latest?origin=${originAirport.code}&destination=${destAirport.code}&one_way=true&currency=usd&token=${apiKey}`;
+
+                // Build proxy list: user's worker first, then public fallbacks
+                const proxies = [];
+                if (customProxy) proxies.push((t) => `${customProxy}/?url=${encodeURIComponent(t)}`);
+                proxies.push(...PUBLIC_PROXIES);
+
+                for (const wrap of proxies) {
+                    try {
+                        const response = await fetch(wrap(target));
+                        if (!response.ok) continue;
+
+                        const data = await response.json();
+                        if (data.data && data.data.length > 0) {
+                            const cheapest = data.data.reduce((a, b) => (a.price <= b.price ? a : b));
+                            const result = {
+                                cost: Math.round(cheapest.price),
+                                time: estimateFlightMinutes(dist),
+                                originCode: originAirport.code,
+                                destCode: destAirport.code,
+                                source: 'api'
+                            };
+                            drivingCache[cacheKey] = result;
+                            lastFlightStatus = 'live';
+                            return result;
+                        }
+                    } catch (error) {
+                        console.warn('Flight proxy attempt failed:', wrap(target).slice(0, 60), error);
+                    }
+                }
+                lastFlightStatus = 'error';
+                console.warn('All flight proxies failed for', originAirport.code, '->', destAirport.code);
+            }
+
+            return estimateFlight(originAirport, destAirport, dist);
         }
 
         // Calculate driving time (fallback estimate if no API)
@@ -609,25 +708,24 @@
 
         // Analyze a destination
         async function analyzeDestination(dest) {
-            // Get driving data (estimates - APIs blocked by CORS from browser)
-            const driveDataA = getDrivingData(ORIGIN_A.lat, ORIGIN_A.lon, dest.lat, dest.lon);
-            const driveDataB = getDrivingData(ORIGIN_B.lat, ORIGIN_B.lon, dest.lat, dest.lon);
-            
-            const driveA = { ...driveDataA, cost: estimateDrivingCost(driveDataA.distance) };
-            const driveB = { ...driveDataB, cost: estimateDrivingCost(driveDataB.distance) };
-            
-            // Flight analysis - use estimates (APIs blocked by CORS from browser)
-            let flightA = getFlightData(ORIGIN_A_AIRPORT, dest.airport);
-            
+            // Driving data - real ORS route when a key is saved, else estimate
+            const driveA = await getDrivingData(ORIGIN_A.lat, ORIGIN_A.lon, dest.lat, dest.lon);
+            driveA.cost = estimateDrivingCost(driveA.distance);
+            const driveB = await getDrivingData(ORIGIN_B.lat, ORIGIN_B.lon, dest.lat, dest.lon);
+            driveB.cost = estimateDrivingCost(driveB.distance);
+
+            // Flight analysis - real Travelpayouts price via proxy, else estimate
+            const flightA = await getFlightData(ORIGIN_A_AIRPORT, dest.airport);
+
             // For NY, check both JFK and ISP and pick best option
             const nyFlightOptions = [];
             for (const airport of ORIGIN_B_AIRPORTS) {
-                const flight = getFlightData(airport, dest.airport);
+                const flight = await getFlightData(airport, dest.airport);
                 if (flight) {
                     nyFlightOptions.push({ ...flight, airportCode: airport.code, airportName: airport.name });
                 }
             }
-            
+
             // Pick the best NY flight (lowest total time, then lowest cost)
             nyFlightOptions.sort((a, b) => (a.time - b.time) || (a.cost - b.cost));
             const nyFlight = nyFlightOptions.length > 0 ? nyFlightOptions[0] : null;
@@ -660,12 +758,14 @@
         function renderResults(results) {
             const container = document.getElementById('results');
             
-            // Sort by score
+            // Sort by score, then limit to the Max Destinations setting
             results.sort((a, b) => b.score - a.score);
-            
-            let html = `<h2 style="margin-bottom: 20px;">🏆 Top ${results.length} Destinations (Ranked by Fairness)</h2>`;
-            
-            results.forEach((dest, index) => {
+            const maxDests = parseInt(document.getElementById('maxDests').value) || 10;
+            const shown = results.slice(0, maxDests);
+
+            let html = `<h2 style="margin-bottom: 20px;">🏆 Top ${shown.length} Destinations (Ranked by Fairness)</h2>`;
+
+            shown.forEach((dest, index) => {
                 const badge = dest.score >= 80 ? '🥇 Excellent' : 
                              dest.score >= 60 ? '🥈 Good' : 
                              dest.score >= 40 ? '🥉 Fair' : '⚠️ Poor';
@@ -707,13 +807,17 @@
                                         ${driveSourceB} ${dest.driving.personB.distance}mi
                                     </span>
                                 </div>
-                                <div style="font-size: 10px; color: #666; margin-top: 5px; text-align: center;">ℹ️ Using distance-based estimates (APIs unavailable)</div>
+                                <div style="font-size: 10px; color: #666; margin-top: 5px; text-align: center;">
+                                    ${dest.driving.personA.source === 'api' && dest.driving.personB.source === 'api'
+                                        ? '✅ Live OpenRouteService routing'
+                                        : '⚠️ Distance-based estimates (add ORS key in Settings for live data)'}
+                                </div>
                             </div>
                             
                             ${dest.flights ? `
                             <div class="mode-card">
                                 <div class="mode-icon">✈️</div>
-                                <div class="mode-name">Flight <span style="font-size: 10px; color: #888;">(Estimated)</span></div>
+                                <div class="mode-name">Flight <span style="font-size: 10px; color: ${dest.flights.personA.source === 'api' ? '#4caf50' : '#888'};">${dest.flights.personA.source === 'api' ? '(Live price + est. time)' : '(Estimated)'}</span></div>
                                 <div style="font-size: 11px; color: #666; text-align: center; margin-bottom: 8px; padding: 4px; background: #f5f5f5; border-radius: 4px;">
                                     ${dest.flights.personA.originCode} ✈️ ${dest.flights.personA.destCode} | ${dest.flights.personB.airportCode || dest.flights.personB.originCode} ✈️ ${dest.flights.personB.destCode}
                                 </div>
@@ -767,7 +871,34 @@
                 }
                 
                 renderResults(results);
-                
+
+                // Update API status badges based on what actually happened
+                const orsBadge = document.getElementById('orsStatus');
+                const flyBadge = document.getElementById('flightStatus');
+                if (lastOrsStatus === 'live') {
+                    orsBadge.textContent = '🚗 Driving: Live (ORS)';
+                    orsBadge.className = 'status-badge status-ok';
+                } else if (lastOrsStatus === 'error') {
+                    orsBadge.textContent = '🚗 Driving: ORS failed → estimates';
+                    orsBadge.className = 'status-badge status-error';
+                } else {
+                    orsBadge.textContent = '🚗 Driving: estimates (no key)';
+                    orsBadge.className = 'status-badge status-loading';
+                }
+                if (lastFlightStatus === 'live') {
+                    flyBadge.textContent = '✈️ Flights: Live prices';
+                    flyBadge.className = 'status-badge status-ok';
+                } else if (lastFlightStatus === 'no-data') {
+                    flyBadge.textContent = '✈️ Flights: no fares found';
+                    flyBadge.className = 'status-badge status-error';
+                } else if (lastFlightStatus === 'error') {
+                    flyBadge.textContent = '✈️ Flights: proxy failed → estimates';
+                    flyBadge.className = 'status-badge status-error';
+                } else {
+                    flyBadge.textContent = '✈️ Flights: estimates (no Travelpayouts key)';
+                    flyBadge.className = 'status-badge status-loading';
+                }
+
                 button.disabled = false;
                 button.textContent = '🔄 Update / Search Again';
                 
@@ -809,6 +940,7 @@
             // Load saved API keys (never hardcode keys in this file)
             document.getElementById('modalOrsKey').value = localStorage.getItem('ors_api_key') || '';
             document.getElementById('modalTravelpayoutsKey').value = localStorage.getItem('travelpayouts_api_key') || '';
+            document.getElementById('modalProxyUrl').value = localStorage.getItem('flight_proxy_url') || '';
             document.getElementById('modalRadius').value = document.getElementById('radius').value;
             document.getElementById('modalMaxDests').value = document.getElementById('maxDests').value;
         }
@@ -821,9 +953,13 @@
             // Save API keys
             const orsKey = document.getElementById('modalOrsKey').value;
             const travelpayoutsKey = document.getElementById('modalTravelpayoutsKey').value;
+            const proxyUrl = document.getElementById('modalProxyUrl').value.trim();
             localStorage.setItem('ors_api_key', orsKey);
             localStorage.setItem('travelpayouts_api_key', travelpayoutsKey);
-            
+            localStorage.setItem('flight_proxy_url', proxyUrl);
+            localStorage.setItem('search_radius', document.getElementById('modalRadius').value);
+            localStorage.setItem('max_dests', document.getElementById('modalMaxDests').value);
+
             // Update visible inputs
             document.getElementById('orsKey').value = orsKey;
             document.getElementById('travelpayoutsKey').value = travelpayoutsKey;
@@ -894,6 +1030,20 @@
             Object.assign(ORIGIN_B, JSON.parse(savedB));
             document.getElementById('originBText').textContent = `${ORIGIN_B.name} ${ORIGIN_B.zip}`;
         }
+
+        // Restore saved settings (keys, proxy URL, radius, max destinations)
+        const savedRadius = localStorage.getItem('search_radius');
+        const savedMaxDests = localStorage.getItem('max_dests');
+        if (savedRadius) {
+            document.getElementById('radius').value = savedRadius;
+            document.getElementById('modalRadius').value = savedRadius;
+        }
+        if (savedMaxDests) {
+            document.getElementById('maxDests').value = savedMaxDests;
+            document.getElementById('modalMaxDests').value = savedMaxDests;
+        }
+        document.getElementById('orsKey').value = getOrsKey();
+        document.getElementById('travelpayoutsKey').value = getTravelpayoutsKey();
     </script>
 </body>
 </html>

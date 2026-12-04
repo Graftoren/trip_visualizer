@@ -69,13 +69,16 @@ const ORIGIN_A = { name: "Your Location A", lat: 00.0000, lon: -00.0000 };
 const ORIGIN_B = { name: "Your Location B", lat: 00.0000, lon: -00.0000 };
 ```
 
-## � API Integration (Optional)
+## 🔌 API Integration
 
-The app includes input fields for:
-- **OpenRouteService API** - Real driving directions and times
-- **Amadeus API** - Live flight pricing and availability
+The app uses two live data sources (everything falls back to estimates if they're not configured):
 
-Paste your API keys in the config panel and click Update. Keys are saved to browser localStorage.
+- **OpenRouteService** — real driving routes/times. Calls `api.heigit.org` directly (the old `api.openrouteservice.org` URL was deprecated in 2026). Just paste your ORS key in ⚙️ Settings — existing keys still work.
+- **Travelpayouts** — real flight prices. Travelpayouts blocks browser requests, so calls go through a CORS proxy. The app automatically tries free public proxies (allorigins, codetabs); for reliability you can deploy your own worker from `worker.js` (Cloudflare, Val Town, etc.) and paste its URL into ⚙️ Settings → Flight Proxy URL. If every proxy fails, flights fall back to estimates.
+
+### Optional: your own flight proxy
+
+`worker.js` is a ~50-line proxy that only forwards `api.travelpayouts.com` requests. Deploy it anywhere that runs JavaScript workers (Cloudflare Workers, Val Town, Deno Deploy — all have free tiers) and paste the URL into Settings. This is more reliable than the public proxies and keeps your Travelpayouts token off shared infrastructure.
 
 ## 🗺️ Future Enhancements
 
