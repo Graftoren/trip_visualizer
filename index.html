@@ -352,6 +352,7 @@
 
         <div class="controls">
             <button onclick="updateData()" class="update-btn">🔄 Update / Search Destinations</button>
+            <button onclick="refreshFares()" class="header-btn" style="padding: 15px 30px; font-size: 16px;">✈️ Refresh Fares</button>
             <div class="api-status">
                 <span>API Status:</span>
                 <span id="orsStatus" class="status-badge status-loading">Driving: …</span>
@@ -373,7 +374,12 @@
                 <input type="text" id="modalOrsKey" placeholder="OpenRouteService API Key">
             </div>
             <div class="modal-row" style="font-size: 12px; color: #666;">
-                ✈️ Flight prices update automatically every 6 hours via GitHub Actions (flights.json) - no key needed here.
+                ✈️ Flight prices auto-refresh every 6 hours via GitHub Actions (flights.json).
+                The "Refresh Fares" button re-downloads them; add a GitHub token below to also trigger a fresh fetch on demand.
+            </div>
+            <div class="modal-row">
+                <label>GitHub Token (optional - enables on-demand fare refresh):</label>
+                <input type="text" id="modalGhToken" placeholder="Fine-grained PAT with Actions: write on this repo">
             </div>
             <div class="modal-row">
                 <label>Search Radius (miles):</label>
@@ -573,7 +579,7 @@
 
         function loadFaresData() {
             if (!faresDataPromise) {
-                faresDataPromise = fetch('flights.json')
+                faresDataPromise = fetch('flights.json?_=' + Date.now())
                     .then(r => (r.ok ? r.json() : null))
                     .then(d => (d && d.fares) ? d.fares : null)
                     .catch(() => null);
@@ -924,6 +930,73 @@
             }
         }
 
+        // Refresh flight fares: re-download flights.json, and if a GitHub
+        // token is saved, also trigger the Actions workflow that regenerates it.
+        async function refreshFares() {
+            const btn = document.querySelectorAll('.controls .header-btn')[0];
+            btn.disabled = true;
+            btn.textContent = '✈️ Refreshing fares...';
+
+            // 1. If a GitHub token is saved, ask Actions to re-run the fare fetch
+            const ghToken = (localStorage.getItem('gh_actions_token') || '').trim();
+            let workflowTriggered = false;
+            if (ghToken) {
+                try {
+                    const resp = await fetch(
+                        'https://api.github.com/repos/Graftoren/trip_visualizer/actions/workflows/flights.yml/dispatches',
+                        {
+                            method: 'POST',
+                            headers: {
+                                'Authorization': `Bearer ${ghToken}`,
+                                'Accept': 'application/vnd.github+json',
+                                'X-GitHub-Api-Version': '2022-11-28'
+                            },
+                            body: JSON.stringify({ ref: 'master' })
+                        }
+                    );
+                    if (resp.status === 204) {
+                        workflowTriggered = true;
+                    } else {
+                        console.warn('Workflow dispatch failed:', resp.status, await resp.text().catch(() => ''));
+                    }
+                } catch (e) {
+                    console.warn('Could not reach GitHub API:', e);
+                }
+            }
+
+            // 2. Bust the fares cache and reload whatever flights.json currently has
+            const previousGeneratedAt = await getFaresGeneratedAt();
+            faresDataPromise = null;
+            await updateData();
+
+            // 3. If the workflow was triggered, poll flights.json until it changes
+            //    (GitHub Actions takes ~1-2 minutes to run)
+            if (workflowTriggered) {
+                btn.textContent = '⏳ Fares regenerating (~2 min)...';
+                for (let i = 0; i < 12; i++) {
+                    await new Promise(r => setTimeout(r, 15000));
+                    faresDataPromise = null;
+                    const newGeneratedAt = await getFaresGeneratedAt();
+                    if (newGeneratedAt && newGeneratedAt !== previousGeneratedAt) {
+                        await updateData();
+                        break;
+                    }
+                }
+            }
+
+            btn.disabled = false;
+            btn.textContent = '✈️ Refresh Fares';
+        }
+
+        async function getFaresGeneratedAt() {
+            try {
+                const r = await fetch('flights.json?_=' + Date.now());
+                if (!r.ok) return null;
+                const d = await r.json();
+                return d.generated_at || null;
+            } catch { return null; }
+        }
+
         // Initialize on page load
         window.onload = function() {
             // Auto-run on load
@@ -944,6 +1017,7 @@
             modal.classList.add('active');
             // Load saved API keys (never hardcode keys in this file)
             document.getElementById('modalOrsKey').value = localStorage.getItem('ors_api_key') || '';
+            document.getElementById('modalGhToken').value = localStorage.getItem('gh_actions_token') || '';
             document.getElementById('modalRadius').value = document.getElementById('radius').value;
             document.getElementById('modalMaxDests').value = document.getElementById('maxDests').value;
         }
@@ -956,6 +1030,7 @@
             // Save API keys
             const orsKey = document.getElementById('modalOrsKey').value;
             localStorage.setItem('ors_api_key', orsKey);
+            localStorage.setItem('gh_actions_token', document.getElementById('modalGhToken').value.trim());
             localStorage.setItem('search_radius', document.getElementById('modalRadius').value);
             localStorage.setItem('max_dests', document.getElementById('modalMaxDests').value);
 
