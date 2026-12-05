@@ -372,12 +372,8 @@
                 <label>API Keys (optional):</label>
                 <input type="text" id="modalOrsKey" placeholder="OpenRouteService API Key">
             </div>
-            <div class="modal-row">
-                <input type="text" id="modalTravelpayoutsKey" placeholder="Travelpayouts API Key">
-            </div>
-            <div class="modal-row">
-                <label>Flight Proxy URL (optional - your own worker; public proxies are used automatically):</label>
-                <input type="text" id="modalProxyUrl" placeholder="Leave blank to use free public proxies">
+            <div class="modal-row" style="font-size: 12px; color: #666;">
+                ✈️ Flight prices update automatically every 6 hours via GitHub Actions (flights.json) - no key needed here.
             </div>
             <div class="modal-row">
                 <label>Search Radius (miles):</label>
@@ -570,62 +566,43 @@
             return Math.round(distanceMiles / 8) + 120;
         }
 
-        // Free public CORS proxies, tried in order after the user's own worker (if set).
-        // These are best-effort fallbacks - they can be slow or rate-limited.
-        const PUBLIC_PROXIES = [
-            (target) => `https://api.allorigins.win/raw?url=${encodeURIComponent(target)}`,
-            (target) => `https://api.codetabs.com/v1/proxy?quest=${encodeURIComponent(target)}`,
-            (target) => `https://cors.eu.org/${target}`
-        ];
+        // Flight fares are refreshed every 6 hours by a GitHub Action
+        // (fetch_flights.py -> flights.json). The site reads that static
+        // file - same origin, so no CORS or API key needed in the browser.
+        let faresDataPromise = null;
 
-        // Get flight data: real Travelpayouts price via a CORS proxy
-        // (Travelpayouts blocks browsers directly). Tries the user's worker URL
-        // first, then free public proxies, then falls back to an estimate.
+        function loadFaresData() {
+            if (!faresDataPromise) {
+                faresDataPromise = fetch('flights.json')
+                    .then(r => (r.ok ? r.json() : null))
+                    .then(d => (d && d.fares) ? d.fares : null)
+                    .catch(() => null);
+            }
+            return faresDataPromise;
+        }
+
+        // Get flight data: real fare from flights.json if available,
+        // otherwise a distance-based estimate. Flight time is always
+        // estimated (the fares data has prices, not durations).
         async function getFlightData(originAirport, destAirport) {
             const dist = calculateDistance(originAirport.lat, originAirport.lon, destAirport.lat, destAirport.lon);
             if (dist < 150) return null; // Too short for practical flight
 
-            const apiKey = getTravelpayoutsKey();
-            const customProxy = getFlightProxyUrl();
+            const fares = await loadFaresData();
+            const fare = fares ? fares[`${originAirport.code}->${destAirport.code}`] : null;
 
-            if (apiKey) {
-                const cacheKey = `fly-${originAirport.code}-${destAirport.code}`;
-                if (drivingCache[cacheKey]) return drivingCache[cacheKey];
-
-                const target = `https://api.travelpayouts.com/v2/prices/latest?origin=${originAirport.code}&destination=${destAirport.code}&one_way=true&currency=usd&token=${apiKey}`;
-
-                // Build proxy list: user's worker first, then public fallbacks
-                const proxies = [];
-                if (customProxy) proxies.push((t) => `${customProxy}/?url=${encodeURIComponent(t)}`);
-                proxies.push(...PUBLIC_PROXIES);
-
-                for (const wrap of proxies) {
-                    try {
-                        const response = await fetch(wrap(target));
-                        if (!response.ok) continue;
-
-                        const data = await response.json();
-                        if (data.data && data.data.length > 0) {
-                            const cheapest = data.data.reduce((a, b) => (a.price <= b.price ? a : b));
-                            const result = {
-                                cost: Math.round(cheapest.price),
-                                time: estimateFlightMinutes(dist),
-                                originCode: originAirport.code,
-                                destCode: destAirport.code,
-                                source: 'api'
-                            };
-                            drivingCache[cacheKey] = result;
-                            lastFlightStatus = 'live';
-                            return result;
-                        }
-                    } catch (error) {
-                        console.warn('Flight proxy attempt failed:', wrap(target).slice(0, 60), error);
-                    }
-                }
-                lastFlightStatus = 'error';
-                console.warn('All flight proxies failed for', originAirport.code, '->', destAirport.code);
+            if (fare && fare.price) {
+                lastFlightStatus = 'live';
+                return {
+                    cost: fare.price,
+                    time: estimateFlightMinutes(dist),
+                    originCode: originAirport.code,
+                    destCode: destAirport.code,
+                    source: 'api'
+                };
             }
 
+            if (fares) lastFlightStatus = 'no-data';
             return estimateFlight(originAirport, destAirport, dist);
         }
 
@@ -923,7 +900,7 @@
                     flyBadge.textContent = '✈️ Flights: proxy failed → estimates';
                     flyBadge.className = 'status-badge status-error';
                 } else {
-                    flyBadge.textContent = '✈️ Flights: estimates (no Travelpayouts key)';
+                    flyBadge.textContent = '✈️ Flights: estimates (no fares data yet)';
                     flyBadge.className = 'status-badge status-loading';
                 }
 
@@ -967,8 +944,6 @@
             modal.classList.add('active');
             // Load saved API keys (never hardcode keys in this file)
             document.getElementById('modalOrsKey').value = localStorage.getItem('ors_api_key') || '';
-            document.getElementById('modalTravelpayoutsKey').value = localStorage.getItem('travelpayouts_api_key') || '';
-            document.getElementById('modalProxyUrl').value = localStorage.getItem('flight_proxy_url') || '';
             document.getElementById('modalRadius').value = document.getElementById('radius').value;
             document.getElementById('modalMaxDests').value = document.getElementById('maxDests').value;
         }
@@ -980,17 +955,12 @@
         function saveSettings() {
             // Save API keys
             const orsKey = document.getElementById('modalOrsKey').value;
-            const travelpayoutsKey = document.getElementById('modalTravelpayoutsKey').value;
-            const proxyUrl = document.getElementById('modalProxyUrl').value.trim();
             localStorage.setItem('ors_api_key', orsKey);
-            localStorage.setItem('travelpayouts_api_key', travelpayoutsKey);
-            localStorage.setItem('flight_proxy_url', proxyUrl);
             localStorage.setItem('search_radius', document.getElementById('modalRadius').value);
             localStorage.setItem('max_dests', document.getElementById('modalMaxDests').value);
 
             // Update visible inputs
             document.getElementById('orsKey').value = orsKey;
-            document.getElementById('travelpayoutsKey').value = travelpayoutsKey;
             document.getElementById('radius').value = document.getElementById('modalRadius').value;
             document.getElementById('maxDests').value = document.getElementById('modalMaxDests').value;
             
