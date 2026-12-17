@@ -1,17 +1,17 @@
 {
-  "generated_at": "2026-12-17T12:57:36+00:00",
+  "generated_at": "2026-12-17T22:01:22+00:00",
   "source": "travelpayouts",
   "fares": {
     "RDU->IAD": {
-      "price": 63,
-      "found_at": "2026-12-10T15:58:45"
+      "price": 128,
+      "found_at": "2026-12-12T20:02:24"
     },
     "RDU->ORF": {
       "price": 204,
       "found_at": "2026-12-12T01:31:30"
     },
     "RDU->PHF": {
-      "price": 347,
+      "price": 348,
       "found_at": "2026-12-16T23:32:38"
     },
     "RDU->DCA": {
@@ -31,7 +31,7 @@
       "found_at": "2026-12-17T00:46:35"
     },
     "RDU->PIT": {
-      "price": 136,
+      "price": 137,
       "found_at": "2026-12-12T02:27:23"
     },
     "RDU->AVP": {
@@ -67,8 +67,8 @@
       "found_at": "2026-12-16T23:51:12"
     },
     "JFK->DCA": {
-      "price": 74,
-      "found_at": "2026-12-12T16:40:43"
+      "price": 72,
+      "found_at": "2026-12-17T20:01:18"
     },
     "JFK->TYS": {
       "price": 143,
@@ -79,7 +79,7 @@
       "found_at": "2026-12-14T05:17:24"
     },
     "JFK->MDT": {
-      "price": 385,
+      "price": 386,
       "found_at": "2026-12-16T12:12:30"
     },
     "JFK->PHL": {
@@ -95,19 +95,19 @@
       "found_at": "2026-12-16T16:33:53"
     },
     "JFK->AVL": {
-      "price": 343,
+      "price": 344,
       "found_at": "2026-12-11T20:51:19"
     },
     "JFK->CLT": {
-      "price": 136,
+      "price": 137,
       "found_at": "2026-12-14T00:26:45"
     },
     "JFK->ILM": {
-      "price": 375,
+      "price": 376,
       "found_at": "2026-12-13T23:27:54"
     },
     "ISP->IAD": {
-      "price": 344,
+      "price": 345,
       "found_at": "2026-12-12T02:31:08"
     },
     "ISP->ORF": {
@@ -115,11 +115,11 @@
       "found_at": "2026-12-14T23:24:02"
     },
     "ISP->PHF": {
-      "price": 586,
+      "price": 587,
       "found_at": "2026-12-12T07:51:38"
     },
     "ISP->DCA": {
-      "price": 388,
+      "price": 389,
       "found_at": "2026-12-12T02:31:08"
     },
     "ISP->PHL": {
@@ -127,7 +127,7 @@
       "found_at": "2026-12-11T18:46:22"
     },
     "ISP->PIT": {
-      "price": 377,
+      "price": 378,
       "found_at": "2026-12-13T23:59:37"
     }
   }
