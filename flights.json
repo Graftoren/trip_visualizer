@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-20T12:07:28+00:00",
+  "generated_at": "2026-12-20T17:18:39+00:00",
   "source": "travelpayouts",
   "fares": {
     "RDU->IAD": {
@@ -52,7 +52,7 @@
     },
     "JFK->IAD": {
       "price": 124,
-      "found_at": "2026-12-20T08:45:46"
+      "found_at": "2026-12-20T13:48:56"
     },
     "JFK->ORF": {
       "price": 191,
@@ -84,7 +84,7 @@
     },
     "JFK->PIT": {
       "price": 66,
-      "found_at": "2026-12-20T10:11:31"
+      "found_at": "2026-12-20T14:12:28"
     },
     "JFK->AVP": {
       "price": 318,
