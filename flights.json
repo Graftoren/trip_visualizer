@@ -1,17 +1,17 @@
 {
-  "generated_at": "2026-12-23T05:56:42+00:00",
+  "generated_at": "2026-12-23T13:42:00+00:00",
   "source": "travelpayouts",
   "fares": {
     "RDU->IAD": {
-      "price": 70,
+      "price": 69,
       "found_at": "2026-12-20T21:34:02"
     },
     "RDU->ORF": {
-      "price": 345,
+      "price": 344,
       "found_at": "2026-12-17T05:31:19"
     },
     "RDU->PHF": {
-      "price": 346,
+      "price": 345,
       "found_at": "2026-12-16T23:32:38"
     },
     "RDU->DCA": {
@@ -19,15 +19,15 @@
       "found_at": "2026-12-20T21:34:02"
     },
     "RDU->TYS": {
-      "price": 220,
+      "price": 219,
       "found_at": "2026-12-17T03:19:25"
     },
     "RDU->BWI": {
-      "price": 220,
+      "price": 219,
       "found_at": "2026-12-17T01:12:11"
     },
     "RDU->MDT": {
-      "price": 278,
+      "price": 277,
       "found_at": "2026-12-18T21:30:22"
     },
     "RDU->PHL": {
@@ -43,7 +43,7 @@
       "found_at": "2026-12-19T00:53:00"
     },
     "RDU->ILM": {
-      "price": 228,
+      "price": 227,
       "found_at": "2026-12-20T01:08:50"
     },
     "JFK->IAD": {
@@ -51,11 +51,11 @@
       "found_at": "2026-12-20T13:48:56"
     },
     "JFK->ORF": {
-      "price": 191,
+      "price": 190,
       "found_at": "2026-12-17T17:24:08"
     },
     "JFK->PHF": {
-      "price": 356,
+      "price": 355,
       "found_at": "2026-12-19T22:00:07"
     },
     "JFK->DCA": {
@@ -63,11 +63,11 @@
       "found_at": "2026-12-22T07:00:11"
     },
     "JFK->TYS": {
-      "price": 174,
+      "price": 173,
       "found_at": "2026-12-21T04:33:38"
     },
     "JFK->ROA": {
-      "price": 436,
+      "price": 434,
       "found_at": "2026-12-21T07:57:50"
     },
     "JFK->BWI": {
@@ -75,11 +75,11 @@
       "found_at": "2026-12-21T06:08:01"
     },
     "JFK->MDT": {
-      "price": 369,
+      "price": 367,
       "found_at": "2026-12-19T21:08:58"
     },
     "JFK->PHL": {
-      "price": 190,
+      "price": 189,
       "found_at": "2026-12-21T19:58:17"
     },
     "JFK->PIT": {
@@ -87,27 +87,31 @@
       "found_at": "2026-12-22T17:19:19"
     },
     "JFK->AVP": {
-      "price": 317,
+      "price": 316,
       "found_at": "2026-12-16T16:33:53"
     },
     "JFK->AVL": {
-      "price": 248,
+      "price": 247,
       "found_at": "2026-12-22T22:23:47"
     },
     "JFK->CLT": {
-      "price": 164,
+      "price": 163,
       "found_at": "2026-12-21T22:47:59"
     },
     "JFK->ILM": {
-      "price": 397,
+      "price": 396,
       "found_at": "2026-12-17T02:32:04"
     },
+    "ISP->BWI": {
+      "price": 407,
+      "found_at": "2026-12-23T12:41:36"
+    },
     "ISP->PHL": {
-      "price": 392,
+      "price": 390,
       "found_at": "2026-12-16T16:04:09"
     },
     "ISP->PIT": {
-      "price": 327,
+      "price": 326,
       "found_at": "2026-12-18T20:45:27"
     }
   }
