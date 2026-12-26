@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-26T05:49:03+00:00",
+  "generated_at": "2026-12-26T12:57:37+00:00",
   "source": "travelpayouts",
   "fares": {
     "RDU->IAD": {
@@ -40,7 +40,7 @@
     },
     "JFK->DCA": {
       "price": 64,
-      "found_at": "2026-12-26T02:12:07"
+      "found_at": "2026-12-26T11:04:39"
     },
     "JFK->TYS": {
       "price": 173,
@@ -59,8 +59,8 @@
       "found_at": "2026-12-19T21:08:58"
     },
     "JFK->PHL": {
-      "price": 190,
-      "found_at": "2026-12-21T19:58:17"
+      "price": 182,
+      "found_at": "2026-12-26T10:01:54"
     },
     "JFK->PIT": {
       "price": 60,
