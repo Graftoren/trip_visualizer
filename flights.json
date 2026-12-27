@@ -1,37 +1,37 @@
 {
-  "generated_at": "2026-12-27T13:09:34+00:00",
+  "generated_at": "2026-12-27T22:13:15+00:00",
   "source": "travelpayouts",
   "fares": {
     "RDU->IAD": {
-      "price": 69,
-      "found_at": "2026-12-20T21:34:02"
+      "price": 63,
+      "found_at": "2026-12-27T04:02:28"
     },
     "RDU->DCA": {
-      "price": 118,
-      "found_at": "2026-12-20T21:34:02"
+      "price": 114,
+      "found_at": "2026-12-27T04:02:28"
     },
     "RDU->PHL": {
-      "price": 100,
-      "found_at": "2026-12-20T13:22:53"
+      "price": 110,
+      "found_at": "2026-12-27T03:26:59"
     },
     "RDU->AVL": {
       "price": 97,
       "found_at": "2026-12-21T08:55:38"
     },
     "RDU->CLT": {
-      "price": 188,
+      "price": 189,
       "found_at": "2026-12-27T02:33:59"
     },
     "JFK->IAD": {
-      "price": 124,
-      "found_at": "2026-12-20T13:48:56"
+      "price": 130,
+      "found_at": "2026-12-25T23:24:34"
     },
     "JFK->ORF": {
-      "price": 187,
-      "found_at": "2026-12-27T00:27:05"
+      "price": 188,
+      "found_at": "2026-12-27T16:01:02"
     },
     "JFK->PHF": {
-      "price": 337,
+      "price": 339,
       "found_at": "2026-12-24T21:41:07"
     },
     "JFK->DCA": {
@@ -39,16 +39,20 @@
       "found_at": "2026-12-26T20:02:35"
     },
     "JFK->TYS": {
-      "price": 173,
+      "price": 174,
       "found_at": "2026-12-25T04:43:24"
     },
     "JFK->ROA": {
-      "price": 435,
+      "price": 437,
       "found_at": "2026-12-21T07:57:50"
     },
     "JFK->BWI": {
-      "price": 144,
+      "price": 145,
       "found_at": "2026-12-21T06:08:01"
+    },
+    "JFK->MDT": {
+      "price": 357,
+      "found_at": "2026-12-27T18:02:22"
     },
     "JFK->PHL": {
       "price": 135,
@@ -63,15 +67,15 @@
       "found_at": "2026-12-27T03:21:44"
     },
     "JFK->CLT": {
-      "price": 164,
+      "price": 165,
       "found_at": "2026-12-21T22:47:59"
     },
     "ISP->ORF": {
-      "price": 223,
+      "price": 224,
       "found_at": "2026-12-24T21:37:14"
     },
     "ISP->BWI": {
-      "price": 408,
+      "price": 410,
       "found_at": "2026-12-23T12:41:36"
     }
   }
