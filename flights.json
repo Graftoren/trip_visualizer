@@ -1,14 +1,14 @@
 {
-  "generated_at": "2026-12-30T23:36:32+00:00",
+  "generated_at": "2026-12-31T06:12:59+00:00",
   "source": "travelpayouts",
   "fares": {
     "RDU->IAD": {
-      "price": 68,
-      "found_at": "2026-12-30T22:07:27"
+      "price": 54,
+      "found_at": "2026-12-31T05:21:53"
     },
     "RDU->DCA": {
-      "price": 116,
-      "found_at": "2026-12-30T22:07:27"
+      "price": 115,
+      "found_at": "2026-12-31T05:21:53"
     },
     "RDU->BWI": {
       "price": 54,
