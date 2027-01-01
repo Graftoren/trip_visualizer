@@ -1,18 +1,18 @@
 {
-  "generated_at": "2027-01-01T06:47:28+00:00",
+  "generated_at": "2027-01-01T19:49:27+00:00",
   "source": "travelpayouts",
   "fares": {
     "RDU->IAD": {
-      "price": 54,
-      "found_at": "2027-01-01T05:23:09"
+      "price": 64,
+      "found_at": "2027-01-01T13:09:38"
     },
     "RDU->DCA": {
-      "price": 121,
-      "found_at": "2027-01-01T05:23:09"
+      "price": 125,
+      "found_at": "2027-01-01T13:09:38"
     },
     "RDU->BWI": {
-      "price": 53,
-      "found_at": "2027-01-01T00:02:00"
+      "price": 57,
+      "found_at": "2027-01-01T14:09:03"
     },
     "RDU->PHL": {
       "price": 61,
@@ -27,8 +27,8 @@
       "found_at": "2026-12-27T16:01:02"
     },
     "JFK->DCA": {
-      "price": 65,
-      "found_at": "2026-12-27T10:49:06"
+      "price": 69,
+      "found_at": "2027-01-01T01:22:35"
     },
     "JFK->TYS": {
       "price": 220,
@@ -43,12 +43,12 @@
       "found_at": "2026-12-27T18:02:22"
     },
     "JFK->PHL": {
-      "price": 157,
-      "found_at": "2026-12-30T02:06:23"
+      "price": 129,
+      "found_at": "2027-01-01T11:09:50"
     },
     "JFK->PIT": {
-      "price": 72,
-      "found_at": "2026-12-25T15:31:56"
+      "price": 77,
+      "found_at": "2026-12-31T07:59:27"
     },
     "JFK->AVL": {
       "price": 233,
